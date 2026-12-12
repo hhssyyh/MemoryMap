@@ -246,6 +246,22 @@ const migrations: ReadonlyArray<string> = [
     CREATE INDEX IF NOT EXISTS geofence_events_base_point_idx
       ON geofence_events(base_point_id, occurred_at DESC);
   `,
+  `
+    CREATE TABLE IF NOT EXISTS outings (
+      id TEXT PRIMARY KEY NOT NULL,
+      base_point_id TEXT,
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      FOREIGN KEY (base_point_id)
+        REFERENCES base_points(id)
+        ON DELETE SET NULL,
+      CHECK (ended_at IS NULL OR ended_at >= started_at)
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS outings_one_active_per_base_point_idx
+      ON outings(base_point_id)
+      WHERE ended_at IS NULL;
+  `,
 ];
 
 async function migrate(database: SQLite.SQLiteDatabase) {

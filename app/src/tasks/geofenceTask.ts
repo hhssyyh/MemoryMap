@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { SQLiteOutingRepository } from '../data/SQLiteOutingRepository';
 
 import { SQLiteGeofenceEventRepository } from '../data/SQLiteGeofenceEventRepository';
 import type { GeofenceTransitionType } from '../types/geofenceEvent';
@@ -49,15 +50,27 @@ const basePointId = region.identifier;
     try {
       const repository =
         new SQLiteGeofenceEventRepository();
+      const occurredAt = new Date().toISOString();
 
       await repository.saveEvent({
         basePointId,
         transitionType,
-        occurredAt: new Date().toISOString(),
+        occurredAt,
         latitude: null,
         longitude: null,
         source: 'BACKGROUND_GEOFENCE',
-    });
+      });
+
+      const outingRepository = new SQLiteOutingRepository();
+      const changes = await outingRepository.applyTransition(
+        basePointId,
+        transitionType,
+        occurredAt,
+      );
+
+      console.log(
+        `[Outing auto] ${transitionType}: ${changes} row(s) changed`,
+      );
     } catch (taskError) {
       console.error(
         '[BasePointGeofenceTask] 이벤트 저장 실패:',

@@ -1,3 +1,4 @@
+import { SQLiteOutingRepository } from '../data/SQLiteOutingRepository';
 import {
   Alert,
   Pressable,
@@ -37,6 +38,8 @@ const basePointRepository =
 
 const eventRepository =
   new SQLiteGeofenceEventRepository();
+
+const outingRepository = new SQLiteOutingRepository();
 
 export function GeofenceDebugCard() {
   const { colors } = useAppTheme();
@@ -175,11 +178,24 @@ export function GeofenceDebugCard() {
           );
         }
 
+        const occurredAt = new Date().toISOString();
+
         await eventRepository.saveEvent({
           basePointId: basePoint.id,
           transitionType,
-          source: "MANUAL_TEST",
+          occurredAt,
+          source: 'MANUAL_TEST',
         });
+
+        const changes = await outingRepository.applyTransition(
+          basePoint.id,
+          transitionType,
+          occurredAt,
+        );
+
+        console.log(
+          `[Outing test] ${transitionType}: ${changes} row(s) changed`,
+        );
 
         await refresh();
       } catch (error) {
