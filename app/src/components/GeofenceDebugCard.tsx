@@ -61,20 +61,20 @@ export function GeofenceDebugCard() {
     setIsLoading(true);
     setErrorMessage(null);
 
-    try {
-      const [
-        permissionState,
-        registrationState,
-        recentEvents,
-      ] = await Promise.all([
+        try {
+      const [permissionState, recentEvents] = await Promise.all([
         getLocationPermissionState(),
-        isBasePointGeofenceRegistered(),
         eventRepository.getRecentEvents(20),
       ]);
 
       setPermission(permissionState);
-      setRegistered(registrationState);
       setEvents(recentEvents);
+
+      const registrationState = permissionState.backgroundGranted
+        ? await isBasePointGeofenceRegistered()
+        : false;
+
+      setRegistered(registrationState);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
