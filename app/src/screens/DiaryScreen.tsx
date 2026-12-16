@@ -64,6 +64,11 @@ export function DiaryScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('CompletedOutings')}
+          style={({ pressed }) => [styles.emptyPanel, pressed && styles.pressed]}>
+          <Text style={styles.emptyTitle}>외출 기록</Text>
+          <Text style={styles.emptyText}>종료된 외출에 사진을 연결하세요.</Text>
+        </Pressable>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>모음집</Text>
           <Pressable

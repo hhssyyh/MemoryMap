@@ -1,5 +1,9 @@
 # Photo Location Map
 
+## Status
+
+이 문서는 기존 사진 지도와 자동 캐시 설계를 기록한다. 전환 작업에서 자동 스캔을 제거했으며, 홈과 지도에서는 기존 SQLite 캐시를 읽는다. 신규 사진 연결 규칙은 [FEATURES.md](FEATURES.md#3-photo), 전환 작업은 [TODO.md](TODO.md#current-task)를 참고한다. 기존 캐시 마커의 전환 후 노출 정책은 미확정이다.
+
 ## Purpose
 
 The photo location map shows memories from two sources:
@@ -56,8 +60,7 @@ device location.
 
 ## Deduplication rules
 
-The same image must not appear as both a diary marker photo and a camera roll
-photo marker.
+기존 설계 목표는 같은 이미지가 다이어리 마커와 보관함 마커에 함께 표시되는 것을 막는 것이다. 현재 캐시 조회는 `attached_diary_id`가 설정된 행을 제외한다. 다이어리 저장에서 이 캐시 필드를 채우는 경로는 확인되지 않았다.
 
 Priority order:
 
@@ -139,9 +142,9 @@ When photo permission is denied or limited:
 - The app should not block the map while requesting or syncing photo access.
 - The UI should communicate partial access in the later map UI task.
 
-## Out of scope for this rule step
+## Original milestone scope
 
-These are intentionally handled by later milestones:
+초기 규칙 설계 단계에서 별도 작업으로 분리한 항목이다. 캐시·스캔·지도 UI는 현재 `main` 구현에 포함되어 있다.
 
 - SQLite cache tables and migrations
 - Media library scanning implementation

@@ -67,6 +67,10 @@ export class SQLiteDiaryRepository implements DiaryRepository {
 
   async getDiary(diaryId: string) { return (await this.entries('SELECT * FROM diaries WHERE id = ?', [diaryId]))[0] ?? null; }
 
+  async listDiariesByOuting(outingId: string) {
+    return this.entries('SELECT * FROM diaries WHERE outing_id = ? ORDER BY visited_at DESC, id DESC', [outingId]);
+  }
+
   async createDiary(input: SaveDiaryInput) {
     const id = input.id ?? newId();
     await this.writeDiary({ ...input, id }, true);
@@ -79,19 +83,20 @@ export class SQLiteDiaryRepository implements DiaryRepository {
     const database = await this.database();
     const previousPhotos = creating ? [] : await database.getAllAsync<PhotoRow>('SELECT * FROM diary_photos WHERE diary_id = ? ORDER BY sort_order', input.id);
     const copiedUris: string[] = [];
-    const photos = input.photos.map((photo) => {
-      if (isManagedDiaryPhoto(photo.fileUri)) return photo;
-      const fileUri = copyDiaryPhoto(input.id, photo.fileUri);
-      copiedUris.push(fileUri);
-      return { ...photo, fileUri };
-    });
-    const latitude = creating ? input.latitude ?? photos[0]?.exifLatitude : input.latitude;
-    const longitude = creating ? input.longitude ?? photos[0]?.exifLongitude : input.longitude;
-    const now = new Date().toISOString();
+    let photos: SaveDiaryInput['photos'] = [];
     try {
+      photos = input.photos.map((photo) => {
+        if (isManagedDiaryPhoto(photo.fileUri)) return photo;
+        const fileUri = copyDiaryPhoto(input.id, photo.fileUri);
+        copiedUris.push(fileUri);
+        return { ...photo, fileUri };
+      });
+      const latitude = creating ? input.latitude ?? photos[0]?.exifLatitude : input.latitude;
+      const longitude = creating ? input.longitude ?? photos[0]?.exifLongitude : input.longitude;
+      const now = new Date().toISOString();
       await database.withTransactionAsync(async () => {
         if (creating) {
-          await database.runAsync('INSERT INTO diaries (id, trip_name, location, latitude, longitude, title, content, visited_at, route_order, tags_json, weather, temperature, time, is_saved, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', input.id, input.tripName ?? null, input.location, latitude ?? null, longitude ?? null, input.title, input.summary, input.visitedAt, input.routeOrder ?? null, JSON.stringify(input.tags ?? []), input.weather ?? null, input.temperature ?? null, input.time ?? null, input.isSaved ? 1 : 0, now, now);
+          await database.runAsync('INSERT INTO diaries (id, trip_name, location, latitude, longitude, title, content, visited_at, route_order, tags_json, weather, temperature, time, is_saved, created_at, updated_at, outing_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', input.id, input.tripName ?? null, input.location, latitude ?? null, longitude ?? null, input.title, input.summary, input.visitedAt, input.routeOrder ?? null, JSON.stringify(input.tags ?? []), input.weather ?? null, input.temperature ?? null, input.time ?? null, input.isSaved ? 1 : 0, now, now, input.outingId ?? null);
         } else {
           await database.runAsync('UPDATE diaries SET trip_name = ?, location = ?, latitude = ?, longitude = ?, title = ?, content = ?, visited_at = ?, route_order = ?, tags_json = ?, weather = ?, temperature = ?, time = ?, is_saved = ?, updated_at = ? WHERE id = ?', input.tripName ?? null, input.location, input.latitude ?? null, input.longitude ?? null, input.title, input.summary, input.visitedAt, input.routeOrder ?? null, JSON.stringify(input.tags ?? []), input.weather ?? null, input.temperature ?? null, input.time ?? null, input.isSaved ? 1 : 0, now, input.id);
           await database.runAsync('DELETE FROM diary_photos WHERE diary_id = ?', input.id);

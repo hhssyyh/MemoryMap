@@ -2,6 +2,34 @@
 
 ## Current Task
 
+로컬 통합 브랜치에서 테스트용 Outing과 종료된 실제 Outing으로 사진 흐름을 검증할 수 있다. 실제 Outing 기반 사진 선택·저장과 수동 일기 작성·열람을 구현했다. 사진과 일기 흐름은 실기기에서 일괄 검증한다. Trip 연결은 팀원 데이터가 준비되면 진행하며 AI 일기 자동 생성은 이후 범위다. 최신 제품 범위는 [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md), 브랜치별 현황은 [FEATURES.md](FEATURES.md#4-location)를 참고한다.
+
+### 기능별 협의 및 추후 연동
+
+- [ ] 위치 담당과 거점 복귀 즉시 종료·체류 여부, SubPoint 자동 감지·수동 등록 기준, 여행 시작과 세미거점 전환 및 이동 구간 처리를 협의한다.
+- [ ] Trip·Outing 상태 관리 담당과 사진 연동 계약을 정한다. 식별자, 시간 범위, Trip 참조와 종료 시각 정정 처리가 논의 대상이다. 공용 SQLite 마이그레이션 순서도 조율한다.
+- [ ] 스크린샷·다운로드 판별 기준과 GPS 없는 사진의 후보 조건을 정한다.
+- [ ] 수동 추가 범위, 제외 상태 보존, 중복 연결, 원본 삭제와 연결 해제, 권한 축소와 참조 만료, 로컬 복사 및 기존 캐시 마커 노출 정책을 정한다.
+- [ ] AI 담당, 분석 요청 시점, 재시도·선택 변경 시 처리, 최종 응답 구조와 초안 저장 단위를 협의한다.
+
+### 사진·사건 연결 구현 순서
+
+1. [x] 전체 갤러리 자동 조회 경로와 지도 동기화 의존성을 정리한다. 기존 데이터와 테이블을 보존한다.
+2. [x] 미디어 어댑터를 활용해 Outing 시간 범위의 후보를 페이징하고 권한·빈 결과를 처리한다. 개발용 설정 진입점에서 조회할 수 있다.
+3. [x] 기기가 제공하는 사진 유형 신호를 필터에 연결하고 후보 목록과 선택·해제·제외·복원·수동 추가·최종 확정 UI를 개발 화면에 구성한다. 플랫폼별 실기기 검증은 남아 있다.
+4. [x] 확정 사진을 테스트 Outing별로 별도 개발용 SQLite에 저장·복원한다. 확정 재시도와 Outing별 격리를 단위 테스트한다. 서비스 저장 구조 및 기존 DB 업그레이드는 실제 연동 단계에서 검토한다.
+5. [ ] 테스트 데이터로 일반 외출과 한 Trip에 속한 여러 Outing을 검증하고, 확정 사진만 AI 입력에 포함하는 경계를 점검한다.
+6. [x] 위치 브랜치의 BasePoint Outing 구현을 로컬 통합 브랜치에 반영하고 종료된 Outing의 ID·시작·종료 시각을 개발용 사진 화면에 연결한다.
+7. [x] 기록 탭에서 종료된 실제 Outing의 사진 선택·확정을 열고 앱 SQLite에 저장한다. 기존 위치 마이그레이션 뒤에 사진 연결 테이블을 추가한다.
+8. [ ] 실제 기기에서 BasePoint 이탈·복귀 → 종료 Outing → 후보 조회 → 사진 확정·재실행 복원을 검증한다.
+9. [x] 확정 사진으로 수동 일기를 작성하고 태그를 입력한다. 같은 Outing에서 연결된 일기를 열고 기존 일기 화면에서 수정할 수 있다.
+10. [ ] 팀원이 제공하는 Trip 소속 정보 및 기록 화면이 준비되면 기존 Outing 사진·일기 진입점을 연결한다.
+11. [ ] 이후 AI 작업에서 확정 사진의 분석 입력과 태그·초안 표시를 연결한다.
+
+[12.14 체크리스트](https://app.notion.com/p/4197ec28fef2807a8e3cd6e62c71ef99)는 촬영 시간 기반 후보, GPS 없는 사진 허용, 스크린샷·다운로드 기본 제외, 사용자 요청 시 확정 사진 분석 방향을 기록한다. Trip·SubPoint 연동과 공통 스키마 초안은 위치·공통 담당과 확인한다. 사진·Diary 및 AI 입력·응답의 세부 계약은 구현 전에 확인한다.
+
+### 필기 작업 기록과 남은 실기기 QA
+
 - [x] Complete automated implementation and adversarial hardening for the postcard-style handwriting editor
 - [ ] Product owner: run the handed-off physical-device checklist on iPad + Apple Pencil and Galaxy Tab + S Pen
 
@@ -37,10 +65,12 @@
 
 ### Photo location map milestones
 
+기존 사진 지도 개발 이력이다. 아래 완료 표시는 당시 마일스톤을 보존한다. 실기기 검증 대기 항목은 신규 후보 검증과 구분한다.
+
 - [x] Define the photo location marker rules
   - Diary photos always use the diary's saved location
   - Camera roll photos use embedded GPS metadata when available
-  - Screenshots, downloads, and photos without GPS metadata are excluded from automatic location markers
+  - The implemented filter requires GPS for automatic markers. Screenshots and downloads with usable GPS can still appear
   - When the same photo is attached to a diary, show it through the diary marker instead of duplicating it as a library photo marker
 - [x] Add a photo location cache schema in SQLite
   - Store media asset id, uri, filename, created time, modified time, width, height, media type, GPS latitude, GPS longitude, source type, and sync status
@@ -53,13 +83,13 @@
   - Normalize iOS and Android asset fields into one app-level model
 - [x] Build incremental photo sync
   - Run a lightweight initial sync after the app opens
-  - Continue scanning in small batches while the app is idle or the map is visible
-  - Detect changed, deleted, or newly added assets and update the SQLite cache
+  - Continue scanning in small batches using scheduled timers
+  - Resume scanning on media library changes and mark reported deletions in the SQLite cache
   - Avoid blocking the first app render
 - [x] Merge diary photo markers with cached library photo markers
   - Load diary markers from saved diary locations
   - Load library photo markers from cached GPS coordinates
-  - Deduplicate photos that are already attached to diaries
+  - Exclude cache rows with an attached diary ID. The current diary save path does not populate this cache field
   - Group nearby photos and diary points into map clusters
 - [x] Add a photo-aware map UI layer
   - Render diary markers and library photo markers with visually distinct states

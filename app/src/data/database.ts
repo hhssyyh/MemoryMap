@@ -262,6 +262,16 @@ const migrations: ReadonlyArray<string> = [
       ON outings(base_point_id)
       WHERE ended_at IS NULL;
   `,
+  `
+    CREATE TABLE IF NOT EXISTS outing_photo_selections (
+      outing_id TEXT PRIMARY KEY NOT NULL REFERENCES outings(id) ON DELETE CASCADE,
+      photos_json TEXT NOT NULL
+    );
+  `,
+  `
+    ALTER TABLE diaries ADD COLUMN outing_id TEXT REFERENCES outings(id) ON DELETE SET NULL;
+    CREATE INDEX IF NOT EXISTS diaries_outing_idx ON diaries(outing_id, visited_at);
+  `,
 ];
 
 async function migrate(database: SQLite.SQLiteDatabase) {

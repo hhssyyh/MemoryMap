@@ -19,6 +19,8 @@ import { CreateDiaryScreen } from '../screens/CreateDiaryScreen';
 import { EditDiaryScreen } from '../screens/EditDiaryScreen';
 import { SearchDiaryScreen } from '../screens/SearchDiaryScreen';
 import { HandwritingEditorScreen } from '../screens/HandwritingEditorScreen';
+import type { CompletedOutingPhotoSource } from '../data/CompletedOutingPhotoSource';
+import { CompletedOutingsScreen, OutingPhotosScreen } from '../screens/OutingPhotosScreen';
 import { CollectionDetailScreen } from '../screens/CollectionDetailScreen';
 import type { DiaryEntry } from '../types/diary';
 import { ThemedText as Text } from '../components/ThemedText';
@@ -29,7 +31,9 @@ export type RootStackParamList = {
     diary: DiaryEntry;
     location: string;
   };
-  CreateDiary: undefined;
+  CreateDiary: { outing: CompletedOutingPhotoSource } | undefined;
+  CompletedOutings: undefined;
+  OutingPhotos: { outing: CompletedOutingPhotoSource };
   EditDiary: { diaryId: string };
   CollectionDetail: { collectionId: string };
   SearchDiary: { tag?: string } | undefined;
@@ -95,6 +99,10 @@ export function RootNavigator() {
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen component={MainTabs} name="MainTabs" />
+        <Stack.Screen component={CompletedOutingsScreen} name="CompletedOutings"
+          options={{ headerShown: true, title: '외출 기록' }} />
+        <Stack.Screen component={OutingPhotosScreen} name="OutingPhotos"
+          options={{ headerShown: true, title: '외출 사진' }} />
         <Stack.Screen
           component={CreateDiaryScreen}
           name="CreateDiary"

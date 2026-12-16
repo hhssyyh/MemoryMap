@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import * as MediaLibrary from "expo-media-library";
 
 import {
@@ -24,6 +25,8 @@ export type DevicePhotoAsset = Omit<
   | "updatedAt"
 > & {
   hasGps: boolean;
+  albumId?: string;
+  isScreenshot?: boolean;
   localUri?: string;
   isNetworkAsset?: boolean;
 };
@@ -75,12 +78,14 @@ function normalizeAsset(
     latitude: hasGps ? coordinate.latitude : undefined,
     longitude: hasGps ? coordinate.longitude : undefined,
     hasGps,
+    albumId: asset.albumId,
+    isScreenshot: asset.mediaSubtypes?.includes("screenshot"),
     localUri: info?.localUri,
     isNetworkAsset: info?.isNetworkAsset,
   };
 }
 
-async function getAssetInfo(asset: MediaLibrary.Asset) {
+async function getAssetInfo(asset: MediaLibrary.Asset | string) {
   try {
     return await MediaLibrary.getAssetInfoAsync(asset, {
       shouldDownloadFromNetwork: false,
@@ -95,6 +100,11 @@ export const deviceMediaLibraryAdapter = {
     return MediaLibrary.isAvailableAsync();
   },
 
+  async resolveLocalUri(assetId: string) {
+    const info = await getAssetInfo(assetId);
+    return info?.localUri;
+  },
+
   async getPhotoPermission() {
     const permission = await MediaLibrary.getPermissionsAsync(false, ["photo"]);
     return normalizePermission(permission);
@@ -105,6 +115,19 @@ export const deviceMediaLibraryAdapter = {
       "photo",
     ]);
     return normalizePermission(permission);
+  },
+
+  async getExcludedPhotoAlbumIds(): Promise<ReadonlySet<string>> {
+    if (Platform.OS !== "android") return new Set();
+
+    const albums = await Promise.allSettled(
+      ["Screenshots", "Download", "Downloads"].map((name) => MediaLibrary.getAlbumAsync(name)),
+    );
+    const ids = new Set<string>();
+    for (const album of albums) {
+      if (album.status === "fulfilled" && album.value) ids.add(album.value.id);
+    }
+    return ids;
   },
 
   async listPhotoAssetPage({

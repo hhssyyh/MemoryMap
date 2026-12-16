@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Alert,
@@ -16,6 +16,9 @@ import { useAppTheme } from '../context/ThemeContext';
 import { CollectionSelector } from '../components/CollectionSelector';
 import { DiaryPhotoPicker } from '../components/DiaryPhotoPicker';
 import { useDiaries } from '../context/DiaryContext';
+import { deviceMediaLibraryAdapter } from '../data/DeviceMediaLibraryAdapter';
+import type { OutingPhotoSelection } from '../data/OutingPhotoSelection';
+import { SQLiteOutingPhotoRepository } from '../data/SQLiteOutingPhotoRepository';
 import { SQLiteCollectionRepository } from '../data/SQLiteCollectionRepository';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import type { DiaryCollection } from '../types/collection';
@@ -23,8 +26,9 @@ import { ThemedText as Text } from '../components/ThemedText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateDiary'>;
 const collectionRepository = new SQLiteCollectionRepository();
+const outingPhotoRepository = new SQLiteOutingPhotoRepository();
 
-export function CreateDiaryScreen({ navigation }: Props) {
+export function CreateDiaryScreen({ navigation, route }: Props) {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
   const { addDiary, savedPoints } = useDiaries();
@@ -34,6 +38,15 @@ export function CreateDiaryScreen({ navigation }: Props) {
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [photoUri, setPhotoUri] = useState<string>();
+  const [photoUris, setPhotoUris] = useState<string[]>([]);
+  const [coverUri, setCoverUri] = useState<string>();
+  const [tags, setTags] = useState('');
+  const outing = route.params?.outing;
+  const [importedPhotos, setImportedPhotos] = useState<OutingPhotoSelection[]>([]);
+  const [importStatus, setImportStatus] = useState<'loading' | 'ready' | 'error'>(outing ? 'loading' : 'ready');
+  const [importAttempt, setImportAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -43,30 +56,76 @@ export function CreateDiaryScreen({ navigation }: Props) {
   useEffect(() => {
     void collectionRepository.listCollections().then((nextCollections) => {
       setCollections(nextCollections);
-      setCollectionId((current) => current ?? nextCollections[0]?.id);
+      if (!outing) setCollectionId((current) => current ?? nextCollections[0]?.id);
+    }).catch(() => {
+      Alert.alert("모음집을 불러오지 못했습니다", "모음집 없이 기록을 작성할 수 있습니다.");
     });
-  }, []);
+  }, [outing]);
+
+  useEffect(() => {
+    if (!outing) return;
+    let active = true;
+    outingPhotoRepository.listConfirmed(outing.id).then(
+      (photos) => {
+        if (!active) return;
+        setImportedPhotos(photos);
+        setPhotoUris(Array.from(new Set(photos.map((photo) => photo.uri))));
+        setImportStatus('ready');
+      },
+      () => {
+        if (active) setImportStatus('error');
+      },
+    );
+    return () => { active = false; };
+  }, [outing, importAttempt]);
 
   const save = async () => {
-    if (!pointId || !photoUri || !title.trim() || !summary.trim()) {
+    if (savingRef.current || importStatus !== 'ready') return;
+    const selectedUris = outing ? photoUris : photoUri ? [photoUri] : [];
+    if (!pointId || !selectedUris.length || !title.trim() || !summary.trim()) {
       Alert.alert('내용을 확인해 주세요', '사진, 장소, 제목, 기록을 모두 입력해 주세요.');
       return;
     }
 
+    savingRef.current = true;
+    setSaving(true);
     try {
+      const orderedUris = coverUri && selectedUris.includes(coverUri)
+        ? [coverUri, ...selectedUris.filter((uri) => uri !== coverUri)]
+        : selectedUris;
+      const photoInputs = outing ? await Promise.all(orderedUris.map(async (uri) => {
+        const photo = importedPhotos.find((item) => item.uri === uri);
+        const resolvedUri = photo?.assetId && (photo.source === 'candidate' || !uri.startsWith('file:'))
+          ? await deviceMediaLibraryAdapter.resolveLocalUri(photo.assetId)
+          : undefined;
+        return {
+          fileUri: resolvedUri ?? uri,
+          takenAt: photo?.createdTime ? new Date(photo.createdTime).toISOString() : undefined,
+        };
+      })) : undefined;
+      const visitedAt = outing?.startedAt ?? new Date().toISOString();
+
       await addDiary({
         pointId,
+        outingId: outing?.id,
         title: title.trim(),
         summary: summary.trim(),
-        photoUri,
-        photoUris: [photoUri],
-        date: new Date().toISOString().slice(0, 10),
-        visitedAt: new Date().toISOString(),
+        photoUri: orderedUris[0],
+        photoUris: orderedUris,
+        photoInputs,
+        tags: outing ? Array.from(new Set(tags.split(',').map((tag) => tag.trim()).filter(Boolean))) : undefined,
+        date: visitedAt.slice(0, 10),
+        visitedAt,
         collectionId,
       });
       navigation.goBack();
     } catch {
-      Alert.alert('저장하지 못했습니다', '사진 파일 또는 로컬 저장소를 확인한 뒤 다시 시도해 주세요.');
+      Alert.alert('저장하지 못했습니다', outing
+        ? '사진을 열 수 없다면 해당 사진을 빼거나 다시 추가한 뒤 저장해 주세요.'
+        : '사진 파일 또는 로컬 저장소를 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -74,9 +133,9 @@ export function CreateDiaryScreen({ navigation }: Props) {
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
-        <Pressable onPress={navigation.goBack}><Text style={styles.cancel}>취소</Text></Pressable>
-        <Text style={styles.headerTitle}>새 기록</Text>
-        <Pressable onPress={() => void save()}><Text style={styles.save}>저장</Text></Pressable>
+        <Pressable disabled={saving} onPress={navigation.goBack}><Text style={styles.cancel}>취소</Text></Pressable>
+        <Text style={styles.headerTitle}>{outing ? "외출 일기 작성" : "새 기록"}</Text>
+        <Pressable disabled={saving || importStatus !== "ready"} onPress={() => void save()}><Text style={styles.save}>{saving ? "저장 중" : "저장"}</Text></Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>저장된 장소</Text>
@@ -101,11 +160,34 @@ export function CreateDiaryScreen({ navigation }: Props) {
           selectedCollectionId={collectionId}
         />
         <Text style={styles.label}>사진</Text>
-        <DiaryPhotoPicker onChange={setPhotoUri} photoUri={photoUri} />
+        {outing ? (
+          <>
+            {importStatus === 'loading' && <Text>확정 사진 불러오는 중</Text>}
+            {importStatus === 'error' && (
+              <Pressable accessibilityRole="button" onPress={() => {
+                setImportStatus('loading');
+                setImportAttempt((attempt) => attempt + 1);
+              }}>
+                <Text>확정 사진 불러오기 재시도</Text>
+              </Pressable>
+            )}
+            {importStatus === 'ready' && (
+              <DiaryPhotoPicker multiple onChange={setPhotoUri} photoUris={photoUris}
+                onChangeMultiple={setPhotoUris} coverPhotoUri={coverUri} onCoverPhotoChange={setCoverUri} />
+            )}
+          </>
+        ) : <DiaryPhotoPicker onChange={setPhotoUri} photoUri={photoUri} />}
         <Text style={styles.label}>제목</Text>
         <TextInput onChangeText={setTitle} placeholder="오늘의 기억" placeholderTextColor={colors.textMuted} style={styles.input} value={title} />
         <Text style={styles.label}>기록</Text>
         <TextInput multiline onChangeText={setSummary} placeholder="이 장소에서의 기억을 남겨 보세요." placeholderTextColor={colors.textMuted} style={[styles.input, styles.summary]} textAlignVertical="top" value={summary} />
+        {outing && (
+          <>
+            <Text style={styles.label}>태그</Text>
+            <TextInput onChangeText={setTags} placeholder="쉼표로 태그 구분" placeholderTextColor={colors.textMuted}
+              style={styles.input} value={tags} />
+          </>
+        )}
       </ScrollView>
     </View>
   );

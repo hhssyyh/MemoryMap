@@ -18,7 +18,6 @@ import { ThemedText as Text } from "./ThemedText";
 type MemoryMapProps = {
   points: DiaryPoint[];
   photoMarkers?: PhotoMapMarker[];
-  photoSyncStatus?: "idle" | "permission_required" | "syncing" | "ready" | "error";
   compact?: boolean;
   focusCoordinate?: CurrentCoordinate;
   highlightedPointId?: string;
@@ -223,7 +222,6 @@ if (accessToken) {
 export function MemoryMap({
   points,
   photoMarkers,
-  photoSyncStatus = "idle",
   compact = false,
   focusCoordinate,
   highlightedPointId,
@@ -455,16 +453,7 @@ export function MemoryMap({
     (count, marker) => count + marker.photoCount,
     0,
   );
-  const photoStatusText =
-    photoSyncStatus === "syncing"
-      ? "사진 동기화 중"
-      : photoSyncStatus === "permission_required"
-        ? "사진 권한 필요"
-        : photoSyncStatus === "error"
-          ? "사진 동기화 오류"
-          : libraryPhotoCount > 0
-            ? `위치 사진 ${libraryPhotoCount}개`
-            : "위치 사진 없음";
+  const photoStatusText = libraryPhotoCount > 0 ? `위치 사진 ${libraryPhotoCount}개` : "위치 사진 없음";
 
   if (!accessToken) {
     return (

@@ -1,86 +1,41 @@
-# Diary Map
+# MemoryMap
 
-> 위치 기반 사진 및 다이어리 기록 서비스
-
-![React Native](https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=spring&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white)
-
----
+> 위치 기반 외출·여행 기록 및 다이어리 앱
 
 ## 📖 About
 
-Diary Map은 사용자가 방문한 장소에서 촬영한 사진을 기반으로
-자동으로 위치를 기록하고, 지도 위에서 다이어리를 관리할 수 있는
-크로스 플랫폼 모바일 애플리케이션입니다.
-
-사진, 위치, 기록을 하나의 추억으로 저장합니다.
-
----
+MemoryMap은 거점·세미거점과 지오펜스를 바탕으로 외출과 여행을 구분하고, 사용자가 확정한 사진을 기반으로 태그와 다이어리 초안을 만드는 앱이다. [프로젝트 개요](docs/PROJECT_OVERVIEW.md)
 
 ## ✨ Main Features
 
-- 사진 촬영 및 업로드
-- GPS 기반 위치 저장
-- 지도 기반 다이어리 관리
-- 다이어리 작성 / 수정 / 삭제
-- 태블릿용 다중 페이지 필기, 사진 및 스티커 편집
-
----
+- 현재 `main`에서 제공하는 기능은 지도·장소 검색, 다이어리·태그 검색, 모음집, iPad PencilKit 및 Android 태블릿 Jetpack Ink 필기 편집이다.
+- Outing 시간대 사진 후보 조회, 사진 확정과 연결, Qwen 분석 및 초안 생성은 신규 MVP 개발 범위다.
 
 ## 🛠 Tech Stack
 
-### Mobile
-
-- React Native
-- Expo
-- TypeScript
-- Mapbox
-
-### Backend
-
-- Spring Boot
-
-### Database
-
-- PostgreSQL
-
----
+React Native, Expo, TypeScript, Mapbox, Expo SQLite. 다이어리 첨부 파일은 앱 관리 디렉터리에 저장한다. [기술 스택](docs/TECH_STACK.md)
 
 ## 📂 Project Structure
 
+```text
+app/        # 모바일 앱과 iOS·Android 네이티브 프로젝트
+docs/       # 기획, 아키텍처, 개발 작업 및 검증 기록
 ```
-app/        # Mobile Application
-
-backend/    # Spring Boot API
-
-docs/       # Project Documentation
-```
-
----
 
 ## 📄 Documentation
 
-프로젝트 상세 문서는 `docs` 디렉터리에서 확인할 수 있습니다.
-
-| Document            | Description           |
-| ------------------- | --------------------- |
-| PROJECT_OVERVIEW.md | 프로젝트 개요 및 목표 |
-| FEATURES.md         | 기능 정의             |
-| TECH_STACK.md       | 기술 스택             |
-| ARCHITECTURE.md     | 시스템 아키텍처       |
-| HANDWRITING_EDITOR.md | 필기 편집기 제품·기술 설계 |
-| TODO.md             | 개발 진행 현황        |
-
----
+| 문서 | 역할 |
+|---|---|
+| [PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) | 최신 기획과 MVP 범위 |
+| [FEATURES.md](docs/FEATURES.md) | 현재 기능과 신규 요구사항 |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | 저장 구조와 연동 경계 |
+| [TECH_STACK.md](docs/TECH_STACK.md) | 기술과 개발 환경 |
+| [HANDWRITING_EDITOR.md](docs/HANDWRITING_EDITOR.md) | 필기 편집기 |
+| [TODO.md](docs/TODO.md) | 선행 협의, 작업 순서와 이력 |
 
 ## 🚀 Status
 
-현재 프로덕션 배포 전 PoC와 MVP 개발을 진행 중입니다. 모바일 앱의 로컬
-SQLite 저장 구조와 iPad 우선 필기 편집기를 구현하고 있으며, Android
-Jetpack Ink 연동과 서버 동기화는 후속 단계입니다.
-
----
+전체 갤러리 자동 조회를 제거했다. 기존 지도 캐시는 조회용으로 유지하며, Outing 시간 범위 후보 조회는 개발 빌드의 설정에서 테스트할 수 있다. BasePoint 관리와 지오펜스 이벤트 저장은 위치 담당 브랜치에 있다. [브랜치별 현황](docs/FEATURES.md#4-location)
 
 ## 실행 방법
 

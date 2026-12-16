@@ -1,49 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PhotoLocationRepository } from "../data/PhotoLocationRepository";
-import { usePhotoLocationSync } from "../context/PhotoLocationSyncContext";
 import type { DiaryPoint } from "../types/diary";
-import type {
-  PhotoLocationAssetCacheRecord,
-  PhotoMapMarker,
-} from "../types/photoLocation";
+import type { PhotoLocationAssetCacheRecord } from "../types/photoLocation";
 import { buildPhotoMapMarkers } from "../utils/photoMapMarkers";
 
 const repository = new PhotoLocationRepository();
 
 export function usePhotoMapMarkers(points: DiaryPoint[]) {
-  const { lastSyncedAt, status: syncStatus } = usePhotoLocationSync();
-  const [libraryAssets, setLibraryAssets] = useState<
-    PhotoLocationAssetCacheRecord[]
-  >([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const refresh = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      setLibraryAssets(await repository.listLocatedLibraryAssets());
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const [libraryAssets, setLibraryAssets] = useState<PhotoLocationAssetCacheRecord[]>([]);
 
   useEffect(() => {
-    void refresh();
-  }, [lastSyncedAt, refresh, syncStatus]);
+    let active = true;
 
-  const markers = useMemo(
-    () =>
-      buildPhotoMapMarkers({
-        diaryPoints: points,
-        libraryAssets,
-      }),
+    repository.listLocatedLibraryAssets().then(
+      (assets) => {
+        if (active) setLibraryAssets(assets);
+      },
+      (error: unknown) => {
+        if (active) console.warn("Could not load cached photo markers", error);
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return useMemo(
+    () => buildPhotoMapMarkers({ diaryPoints: points, libraryAssets }),
     [libraryAssets, points],
   );
-
-  return {
-    markers,
-    isLoading,
-    refresh,
-    syncStatus,
-  };
 }

@@ -26,27 +26,15 @@
 
 ---
 
-## Backend
+## Local storage and device APIs
 
-- Spring Boot
+- Expo SQLite와 버전별 마이그레이션
+- Expo FileSystem을 사용하는 앱 관리 파일
+- Expo MediaLibrary와 ImagePicker를 사용하는 사진 조회 및 수동 선택
+- Expo Location을 사용하는 전경 위치 조회
+- iPad PencilKit, Android Jetpack Ink 1.0.0 및 Motion Prediction 1.0.0
 
-### 선정 이유
-
-- REST API 제공
-- Spring Security 연동
-- 확장성 및 유지보수성
-
----
-
-## Database
-
-- PostgreSQL
-
-### 선정 이유
-
-- 오픈소스
-- GIS(PostGIS) 확장 가능
-- 안정적인 트랜잭션 지원
+Qwen은 신규 MVP의 사진 분석 모델 방향이다. 호출 경로와 응답 계약은 협의 중이다. 위치 브랜치의 Expo TaskManager 사용은 [브랜치별 현황](FEATURES.md#4-location)을 참고한다.
 
 ---
 

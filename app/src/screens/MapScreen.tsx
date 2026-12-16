@@ -18,7 +18,7 @@ export function MapScreen() {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
   const { points } = useDiaries();
-  const photoMapMarkers = usePhotoMapMarkers(points);
+  const photoMarkers = usePhotoMapMarkers(points);
   const [diaryListPointId, setDiaryListPointId] = useState<string | null>(null);
   const [highlightedPointId, setHighlightedPointId] = useState<string>();
   const [searchDismissRequestKey, setSearchDismissRequestKey] = useState(0);
@@ -56,8 +56,7 @@ export function MapScreen() {
             setDiaryListPointId(point.id);
           }}
           onRequestLocation={currentLocation.requestLocation}
-          photoMarkers={photoMapMarkers.markers}
-          photoSyncStatus={photoMapMarkers.syncStatus}
+          photoMarkers={photoMarkers}
           points={points}
           searchTarget={searchTarget}
           topInset={insets.top}

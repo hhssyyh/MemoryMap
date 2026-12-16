@@ -40,7 +40,7 @@ export function HomeScreen() {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
   const { points } = useDiaries();
-  const photoMapMarkers = usePhotoMapMarkers(points);
+  const photoMarkers = usePhotoMapMarkers(points);
   const [isMapExpanded, setIsMapExpanded] = useState(false);
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const currentLocation = useCurrentLocation();
@@ -171,8 +171,7 @@ export function HomeScreen() {
           setSelectedPointId(point.id);
         }}
         onRequestLocation={currentLocation.requestLocation}
-        photoMarkers={photoMapMarkers.markers}
-        photoSyncStatus={photoMapMarkers.syncStatus}
+        photoMarkers={photoMarkers}
         points={points}
         visible={isMapExpanded}
       />

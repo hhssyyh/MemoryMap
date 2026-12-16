@@ -10,6 +10,7 @@ export type DiaryPhotoInput = {
 export type SaveDiaryInput = {
   id?: string;
   pointId?: string;
+  outingId?: string;
   location: string;
   latitude?: number;
   longitude?: number;

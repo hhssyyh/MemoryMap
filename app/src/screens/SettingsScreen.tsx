@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { GeofenceDebugCard } from "../components/GeofenceDebugCard";
 import {
+  Button,
   Pressable,
   ScrollView,
   StatusBar,
@@ -16,6 +18,7 @@ import {
 } from "../constants/theme";
 import { useAppTheme } from "../context/ThemeContext";
 import { ThemedText as Text } from "../components/ThemedText";
+import { OutingPhotoLookup } from "../dev/OutingPhotoLookup";
 import { BasePointSettingsCard } from "../components/BasePointSettingsCard";
 
 const themeOptions: {
@@ -50,6 +53,7 @@ export function SettingsScreen() {
     themeName,
   } = useAppTheme();
 
+  const [showPhotoLookup, setShowPhotoLookup] = useState(false);
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
 
@@ -83,7 +87,13 @@ export function SettingsScreen() {
       </View>
 
       <BasePointSettingsCard />
-      {__DEV__ ? <GeofenceDebugCard /> : null}
+      {__DEV__ && (
+        <>
+          <GeofenceDebugCard />
+          <Button title="시간 범위 사진 조회 테스트" onPress={() => setShowPhotoLookup(true)} />
+          {showPhotoLookup && <OutingPhotoLookup onClose={() => setShowPhotoLookup(false)} />}
+        </>
+      )}
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>

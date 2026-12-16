@@ -12,7 +12,6 @@ import { MemoryMap } from './MemoryMap';
 type FullscreenMapModalProps = {
   points: DiaryPoint[];
   photoMarkers?: PhotoMapMarker[];
-  photoSyncStatus?: "idle" | "permission_required" | "syncing" | "ready" | "error";
   highlightedPointId?: string;
   visible: boolean;
   onClose: () => void;
@@ -26,7 +25,6 @@ type FullscreenMapModalProps = {
 export function FullscreenMapModal({
   points,
   photoMarkers,
-  photoSyncStatus,
   highlightedPointId,
   visible,
   onClose,
@@ -59,7 +57,6 @@ export function FullscreenMapModal({
           isLocating={isLocating}
           onRequestLocation={onRequestLocation}
           photoMarkers={photoMarkers}
-          photoSyncStatus={photoSyncStatus}
           points={points}
           topInset={insets.top}
         />

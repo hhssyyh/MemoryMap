@@ -68,15 +68,6 @@ export type PhotoLocationAssetCacheRecord = {
   updatedAt: string;
 };
 
-export type PhotoLocationSyncState = {
-  id: "device_library";
-  lastScannedCursor?: string;
-  lastScannedModifiedTime?: number;
-  lastScanStartedAt?: string;
-  lastScanCompletedAt?: string;
-  updatedAt: string;
-};
-
 export function isValidPhotoMapCoordinate(
   coordinate: Partial<PhotoMapCoordinate> | null | undefined,
 ): coordinate is PhotoMapCoordinate {

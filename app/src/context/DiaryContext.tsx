@@ -1,10 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import type { DiaryPhotoInput } from '../data/DiaryRepository';
 import { SQLiteDiaryRepository } from '../data/SQLiteDiaryRepository';
 import { SQLiteCollectionRepository } from '../data/SQLiteCollectionRepository';
 import type { DiaryEntry, DiaryPoint } from '../types/diary';
 
-type NewDiary = Omit<DiaryEntry, 'id'> & { pointId: string; collectionId?: string };
+type NewDiary = Omit<DiaryEntry, 'id'> & {
+  pointId: string;
+  collectionId?: string;
+  outingId?: string;
+  photoInputs?: DiaryPhotoInput[];
+};
 type DiaryUpdate = Omit<DiaryEntry, 'id'> & { diaryId: string; pointId: string; collectionId?: string | null };
 
 type DiaryContextValue = {
@@ -64,7 +70,8 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
         temperature: diary.temperature,
         time: diary.time,
         isSaved: diary.isSaved,
-        photos: photoUris.map((fileUri) => ({ fileUri })),
+        outingId: diary.outingId,
+        photos: diary.photoInputs ?? photoUris.map((fileUri) => ({ fileUri })),
       });
       if (diary.collectionId) {
         await collectionRepository.addDiary(diary.collectionId, diaryId);
@@ -91,7 +98,15 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
         temperature: existing.temperature,
         time: updatedDiary.time ?? existing.time,
         isSaved: existing.isSaved,
-        photos: photoUris.map((fileUri) => ({ fileUri })),
+        photos: photoUris.map((fileUri) => {
+          const photo = existing.photos?.find((item) => item.fileUri === fileUri);
+          return {
+            fileUri,
+            takenAt: photo?.takenAt,
+            exifLatitude: photo?.exifLatitude,
+            exifLongitude: photo?.exifLongitude,
+          };
+        }),
       });
       if (updatedDiary.collectionId !== undefined) {
         await collectionRepository.replaceDiaryCollections(
