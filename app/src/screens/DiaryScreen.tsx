@@ -64,6 +64,11 @@ export function DiaryScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Trips')}
+          style={({ pressed }) => [styles.emptyPanel, pressed && styles.pressed]}>
+          <Text style={styles.emptyTitle}>여행 기록</Text>
+          <Text style={styles.emptyText}>종료된 외출을 여행으로 묶으세요.</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('CompletedOutings')}
           style={({ pressed }) => [styles.emptyPanel, pressed && styles.pressed]}>
           <Text style={styles.emptyTitle}>외출 기록</Text>

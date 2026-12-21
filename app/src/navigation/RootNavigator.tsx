@@ -22,6 +22,9 @@ import { HandwritingEditorScreen } from '../screens/HandwritingEditorScreen';
 import type { CompletedOutingPhotoSource } from '../data/CompletedOutingPhotoSource';
 import { CompletedOutingsScreen, OutingPhotosScreen } from '../screens/OutingPhotosScreen';
 import { CollectionDetailScreen } from '../screens/CollectionDetailScreen';
+import { OutingTimeScreen } from '../screens/OutingTimeScreen';
+import { SubPointsScreen } from '../screens/SubPointsScreen';
+import { TripDetailScreen, TripsScreen } from '../screens/TripScreens';
 import type { DiaryEntry } from '../types/diary';
 import { ThemedText as Text } from '../components/ThemedText';
 
@@ -33,6 +36,10 @@ export type RootStackParamList = {
   };
   CreateDiary: { outing: CompletedOutingPhotoSource } | undefined;
   CompletedOutings: undefined;
+  Trips: undefined;
+  TripDetail: { tripId: string };
+  SubPoints: { tripId: string };
+  OutingTime: { outing: CompletedOutingPhotoSource } | undefined;
   OutingPhotos: { outing: CompletedOutingPhotoSource };
   EditDiary: { diaryId: string };
   CollectionDetail: { collectionId: string };
@@ -99,6 +106,14 @@ export function RootNavigator() {
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen component={MainTabs} name="MainTabs" />
+        <Stack.Screen component={TripsScreen} name="Trips"
+          options={{ headerShown: true, title: '여행 기록' }} />
+        <Stack.Screen component={TripDetailScreen} name="TripDetail"
+          options={{ headerShown: true, title: '여행 상세' }} />
+        <Stack.Screen component={SubPointsScreen} name="SubPoints"
+          options={{ headerShown: true, title: '여행 숙소' }} />
+        <Stack.Screen component={OutingTimeScreen} name="OutingTime"
+          options={({ route }) => ({ headerShown: true, title: route.params?.outing ? '외출 시간 수정' : '지난 외출 추가' })} />
         <Stack.Screen component={CompletedOutingsScreen} name="CompletedOutings"
           options={{ headerShown: true, title: '외출 기록' }} />
         <Stack.Screen component={OutingPhotosScreen} name="OutingPhotos"
