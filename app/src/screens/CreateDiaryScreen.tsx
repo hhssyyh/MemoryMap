@@ -133,9 +133,9 @@ export function CreateDiaryScreen({ navigation, route }: Props) {
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
-        <Pressable disabled={saving} onPress={navigation.goBack}><Text style={styles.cancel}>취소</Text></Pressable>
+        <Pressable accessibilityRole="button" hitSlop={10} disabled={saving} onPress={navigation.goBack}><Text style={styles.cancel}>취소</Text></Pressable>
         <Text style={styles.headerTitle}>{outing ? "외출 일기 작성" : "새 기록"}</Text>
-        <Pressable disabled={saving || importStatus !== "ready"} onPress={() => void save()}><Text style={styles.save}>{saving ? "저장 중" : "저장"}</Text></Pressable>
+        <Pressable accessibilityRole="button" hitSlop={10} disabled={saving || importStatus !== "ready"} onPress={() => void save()}><Text style={styles.save}>{saving ? "저장 중" : "저장"}</Text></Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>저장된 장소</Text>
@@ -172,11 +172,11 @@ export function CreateDiaryScreen({ navigation, route }: Props) {
               </Pressable>
             )}
             {importStatus === 'ready' && (
-              <DiaryPhotoPicker multiple onChange={setPhotoUri} photoUris={photoUris}
+              <DiaryPhotoPicker multiple disabled={saving} onChange={setPhotoUri} photoUris={photoUris}
                 onChangeMultiple={setPhotoUris} coverPhotoUri={coverUri} onCoverPhotoChange={setCoverUri} />
             )}
           </>
-        ) : <DiaryPhotoPicker onChange={setPhotoUri} photoUri={photoUri} />}
+        ) : <DiaryPhotoPicker disabled={saving} onChange={setPhotoUri} photoUri={photoUri} />}
         <Text style={styles.label}>제목</Text>
         <TextInput onChangeText={setTitle} placeholder="오늘의 기억" placeholderTextColor={colors.textMuted} style={styles.input} value={title} />
         <Text style={styles.label}>기록</Text>

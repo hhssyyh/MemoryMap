@@ -37,6 +37,7 @@ export function MapSearchOverlay({
 }: MapSearchOverlayProps) {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
+  const placeRequest = useRef<AbortController | null>(null);
   const sessionTokenRef = useRef(createMapSearchSessionToken());
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<MapSearchSuggestion[]>([]);
@@ -45,11 +46,20 @@ export function MapSearchOverlay({
   const [errorMessage, setErrorMessage] = useState<string>();
   const [isPanelDismissed, setIsPanelDismissed] = useState(false);
 
+  function cancelPlaceRequest() {
+    placeRequest.current?.abort();
+    placeRequest.current = null;
+    setSelectedSuggestionId(undefined);
+  }
+
+  useEffect(() => () => placeRequest.current?.abort(), []);
+
   useEffect(() => {
     if (dismissRequestKey === 0) {
       return;
     }
 
+    cancelPlaceRequest();
     setIsPanelDismissed(true);
     setSuggestions([]);
     setErrorMessage(undefined);
@@ -67,18 +77,20 @@ export function MapSearchOverlay({
     }
 
     const controller = new AbortController();
+    setSuggestions([]);
+    setIsLoading(true);
+    setErrorMessage(undefined);
     const timeoutId = setTimeout(() => {
-      setIsLoading(true);
-      setErrorMessage(undefined);
-
       void suggestMapPlaces(trimmedQuery, {
         proximity,
         sessionToken: sessionTokenRef.current,
         signal: controller.signal,
       })
-        .then(setSuggestions)
+        .then((results) => {
+          if (!controller.signal.aborted) setSuggestions(results);
+        })
         .catch((error) => {
-          if (error instanceof Error && error.name === "AbortError") {
+          if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
             return;
           }
 
@@ -99,15 +111,18 @@ export function MapSearchOverlay({
   }, [isPanelDismissed, proximity, query]);
 
   const clearSearch = () => {
+    cancelPlaceRequest();
     setQuery("");
     setSuggestions([]);
     setErrorMessage(undefined);
-    setSelectedSuggestionId(undefined);
     setIsPanelDismissed(false);
     sessionTokenRef.current = createMapSearchSessionToken();
   };
 
   const selectSuggestion = async (suggestion: MapSearchSuggestion) => {
+    if (placeRequest.current) return;
+    const controller = new AbortController();
+    placeRequest.current = controller;
     setSelectedSuggestionId(suggestion.id);
     setErrorMessage(undefined);
 
@@ -115,7 +130,9 @@ export function MapSearchOverlay({
       const place = await retrieveMapPlace(suggestion, {
         proximity,
         sessionToken: sessionTokenRef.current,
+        signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       setQuery(place.name);
       setSuggestions([]);
       setIsPanelDismissed(true);
@@ -123,16 +140,16 @@ export function MapSearchOverlay({
       onSelectPlace(place);
       sessionTokenRef.current = createMapSearchSessionToken();
     } catch {
-      setErrorMessage("선택한 장소의 위치를 찾지 못했어요.");
+      if (!controller.signal.aborted) setErrorMessage("위치를 불러오지 못했어요. 장소를 다시 눌러 주세요.");
     } finally {
-      setSelectedSuggestionId(undefined);
+      if (placeRequest.current === controller) {
+        placeRequest.current = null;
+        setSelectedSuggestionId(undefined);
+      }
     }
   };
 
-  const shouldShowPanel =
-    !isPanelDismissed &&
-    query.trim().length >= 2 &&
-    (isLoading || suggestions.length > 0 || Boolean(errorMessage));
+  const shouldShowPanel = !isPanelDismissed && query.trim().length >= 2;
 
   return (
     <View pointerEvents="box-none" style={[styles.container, { top: topInset + 12 }]}>
@@ -143,6 +160,7 @@ export function MapSearchOverlay({
           autoCapitalize="none"
           autoCorrect={false}
           onChangeText={(value) => {
+            cancelPlaceRequest();
             setQuery(value);
             setIsPanelDismissed(false);
           }}
@@ -152,9 +170,7 @@ export function MapSearchOverlay({
           style={styles.input}
           value={query}
         />
-        {isLoading ? (
-          <ActivityIndicator color={colors.primary} size="small" />
-        ) : query ? (
+        {query ? (
           <Pressable
             accessibilityLabel="검색어 지우기"
             accessibilityRole="button"
@@ -168,14 +184,13 @@ export function MapSearchOverlay({
 
       {shouldShowPanel ? (
         <View style={styles.resultPanel}>
-          {errorMessage ? (
-            <Text style={styles.messageText}>{errorMessage}</Text>
-          ) : suggestions.length > 0 ? (
+          {errorMessage && <Text accessibilityLiveRegion="polite" style={styles.messageText}>{errorMessage}</Text>}
+          {suggestions.length > 0 ? (
             suggestions.map((suggestion) => (
               <Pressable
                 accessibilityLabel={`${suggestion.name} 위치로 이동`}
                 accessibilityRole="button"
-                disabled={selectedSuggestionId === suggestion.id}
+                disabled={selectedSuggestionId !== undefined}
                 key={suggestion.id}
                 onPress={() => void selectSuggestion(suggestion)}
                 style={({ pressed }) => [
@@ -201,9 +216,11 @@ export function MapSearchOverlay({
                 ) : null}
               </Pressable>
             ))
-          ) : (
-            <Text style={styles.messageText}>검색 중...</Text>
-          )}
+          ) : !errorMessage ? (
+            <Text accessibilityLiveRegion="polite" style={styles.messageText}>
+              {isLoading ? "장소 검색 중…" : "검색 결과가 없어요. 다른 장소 이름이나 주소로 검색해 보세요."}
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>

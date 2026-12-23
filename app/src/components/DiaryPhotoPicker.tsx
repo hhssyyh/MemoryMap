@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText as Text } from './ThemedText';
 import * as ImagePicker from 'expo-image-picker';
@@ -7,6 +8,7 @@ import { useAppTheme } from '../context/ThemeContext';
 
 type Props = {
   multiple?: boolean;
+  disabled?: boolean;
   photoUri?: string;
   photoUris?: string[];
   coverPhotoUri?: string;
@@ -17,6 +19,7 @@ type Props = {
 
 export function DiaryPhotoPicker({
   multiple = false,
+  disabled = false,
   photoUri,
   photoUris,
   coverPhotoUri,
@@ -26,6 +29,9 @@ export function DiaryPhotoPicker({
 }: Props) {
   const { colors } = useAppTheme();
   const styles = createStyles(colors);
+  const pickingRef = useRef(false);
+  const [picking, setPicking] = useState(false);
+  const isDisabled = disabled || picking;
   const photos = photoUris?.length ? photoUris : photoUri ? [photoUri] : [];
   const selectedCoverUri = coverPhotoUri && photos.includes(coverPhotoUri) ? coverPhotoUri : photos[0];
 
@@ -67,6 +73,20 @@ export function DiaryPhotoPicker({
     if (!result.canceled) updatePhotos(multiple ? [...photos, result.assets[0]!.uri] : [result.assets[0]!.uri]);
   };
 
+  async function pick(action: () => Promise<void>) {
+    if (disabled || pickingRef.current) return;
+    pickingRef.current = true;
+    setPicking(true);
+    try {
+      await action();
+    } catch {
+      Alert.alert('사진을 가져오지 못했습니다', '다시 시도해 주세요.');
+    } finally {
+      pickingRef.current = false;
+      setPicking(false);
+    }
+  }
+
   const removePhoto = (uri: string) => {
     updatePhotos(photos.filter((photo) => photo !== uri));
   };
@@ -76,9 +96,13 @@ export function DiaryPhotoPicker({
       <View style={styles.preview}>
         {selectedCoverUri ? <Image source={{ uri: selectedCoverUri }} style={styles.image} /> : <Text style={styles.empty}>사진을 추가해 주세요</Text>}
       </View>
+      {multiple && photos.length > 0 && (
+        <Text style={styles.photoHint}>사진 {photos.length}장 · 썸네일을 눌러 대표 사진 선택</Text>
+      )}
       {multiple && photos.length ? (
         <ScrollView
           horizontal
+          keyboardShouldPersistTaps="handled"
           showsHorizontalScrollIndicator={false}
           style={styles.photoList}
           contentContainerStyle={styles.photoListContent}
@@ -88,6 +112,8 @@ export function DiaryPhotoPicker({
               <Pressable
                 accessibilityLabel={`사진 ${index + 1}${uri === selectedCoverUri ? ', 대표 사진' : ', 대표 사진으로 지정'}`}
                 accessibilityRole="button"
+                disabled={isDisabled}
+                accessibilityState={{ selected: uri === selectedCoverUri, disabled: isDisabled }}
                 onPress={() => onCoverPhotoChange?.(uri)}
                 style={styles.thumbnailButton}
               >
@@ -98,7 +124,9 @@ export function DiaryPhotoPicker({
               </View>
               {uri === selectedCoverUri ? <View style={styles.coverBadge}><Text style={styles.coverBadgeText}>대표</Text></View> : null}
               <Pressable
-                accessibilityLabel="사진 삭제"
+                accessibilityLabel={`사진 ${index + 1} 첨부 해제`}
+                disabled={isDisabled}
+                hitSlop={8}
                 accessibilityRole="button"
                 onPress={() => removePhoto(uri)}
                 style={({ pressed }) => [styles.removePhotoButton, pressed && styles.pressed]}
@@ -110,8 +138,8 @@ export function DiaryPhotoPicker({
         </ScrollView>
       ) : null}
       <View style={styles.actions}>
-        <Pressable onPress={() => void takePhoto()} style={styles.button}><Text style={styles.buttonText}>사진 촬영</Text></Pressable>
-        <Pressable onPress={() => void openLibrary()} style={styles.button}><Text style={styles.buttonText}>{multiple ? '보관함에서 추가' : '보관함에서 선택'}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={isDisabled} onPress={() => void pick(takePhoto)} style={[styles.button, isDisabled && styles.dimmed]}><Text style={styles.buttonText}>사진 촬영</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={isDisabled} onPress={() => void pick(openLibrary)} style={[styles.button, isDisabled && styles.dimmed]}><Text style={styles.buttonText}>{multiple ? '사진 추가' : selectedCoverUri ? '사진 바꾸기' : '사진 선택'}</Text></Pressable>
       </View>
     </View>
   );
@@ -120,6 +148,8 @@ export function DiaryPhotoPicker({
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   preview: { alignItems: 'center', aspectRatio: 4 / 3, backgroundColor: colors.primarySoft, borderRadius: 18, justifyContent: 'center', overflow: 'hidden', width: '100%' },
   image: { height: '100%', width: '100%' }, empty: { color: colors.textMuted, fontSize: 14 },
+  photoHint: { color: colors.textMuted, marginTop: spacing.sm, fontSize: 13 },
+  dimmed: { opacity: 0.55 },
   photoList: { marginTop: spacing.sm },
   photoListContent: { gap: spacing.sm, paddingRight: spacing.sm },
   thumbnailWrap: { borderRadius: 12, height: 78, overflow: 'hidden', width: 78 },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +34,8 @@ export function EditDiaryScreen({ navigation, route }: Props) {
   const [collectionId, setCollectionId] = useState<string>();
   const [photoUris, setPhotoUris] = useState<string[]>(() => getInitialPhotos(diary?.photoUri, diary?.photoUris));
   const [coverPhotoUri, setCoverPhotoUri] = useState<string | undefined>(() => diary?.photos?.find((photo) => photo.isCover)?.fileUri ?? getInitialPhotos(diary?.photoUri, diary?.photoUris)[0]);
+  const saveLock = useRef(false);
+  const [saving, setSaving] = useState(false);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -69,20 +71,23 @@ export function EditDiaryScreen({ navigation, route }: Props) {
   };
 
   const save = async () => {
+    if (saveLock.current) return;
     if (!sourcePoint?.id || !photoUris.length || !title.trim() || !summary.trim()) {
       Alert.alert('내용을 확인해 주세요', '사진, 제목, 기록을 모두 입력해 주세요.');
       return;
     }
 
     const pendingTag = tagInput.trim().replace(/^#\s*/, '');
-    const nextTags = pendingTag
-      ? Array.from(new Set([...tags, pendingTag]))
+    const nextTags = pendingTag && !tags.some((tag) => tag.toLocaleLowerCase() === pendingTag.toLocaleLowerCase())
+      ? [...tags, pendingTag]
       : tags;
 
     const orderedPhotoUris = coverPhotoUri
       ? [coverPhotoUri, ...photoUris.filter((uri) => uri !== coverPhotoUri)]
       : photoUris;
 
+    saveLock.current = true;
+    setSaving(true);
     try {
       await updateDiary({
         diaryId: diary.id,
@@ -98,6 +103,9 @@ export function EditDiaryScreen({ navigation, route }: Props) {
       navigation.goBack();
     } catch {
       Alert.alert('저장하지 못했습니다', '사진 파일 또는 로컬 저장소를 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
     }
   };
 
@@ -105,15 +113,15 @@ export function EditDiaryScreen({ navigation, route }: Props) {
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
-        <Pressable onPress={navigation.goBack}><Text style={styles.cancel}>취소</Text></Pressable>
+        <Pressable accessibilityRole="button" hitSlop={10} disabled={saving} onPress={navigation.goBack}><Text style={styles.cancel}>취소</Text></Pressable>
         <Text style={styles.headerTitle}>기록 수정</Text>
-        <Pressable onPress={() => void save()}><Text style={styles.save}>저장</Text></Pressable>
+        <Pressable accessibilityRole="button" hitSlop={10} disabled={saving} onPress={() => void save()}><Text style={[styles.save, saving && styles.pressed]}>{saving ? "저장 중" : "저장"}</Text></Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>사진</Text>
-        <Text style={styles.photoHint}>사진을 탭해 대표 사진을 지정할 수 있어요.</Text>
         <DiaryPhotoPicker
           coverPhotoUri={coverPhotoUri}
+          disabled={saving}
           multiple
           onChange={(uri) => setPhotoUris([uri])}
           onChangeMultiple={(uris) => {
@@ -181,7 +189,6 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   header: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', justifyContent: 'space-between', padding: spacing.md },
   headerTitle: { color: colors.text, fontSize: 17, fontWeight: '800' }, cancel: { color: colors.textMuted, fontSize: 15 }, save: { color: colors.primary, fontSize: 15, fontWeight: '800' },
   content: { padding: spacing.lg }, label: { color: colors.text, fontSize: 14, fontWeight: '700', marginBottom: spacing.sm, marginTop: spacing.md },
-  photoHint: { color: colors.textMuted, fontSize: 12, marginBottom: spacing.sm, marginTop: -spacing.xs },
   input: { backgroundColor: colors.surface, borderRadius: 14, color: colors.text, elevation: 1, fontFamily: colors.fontFamily, fontSize: 16, padding: spacing.md, shadowColor: colors.primary, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6 }, summary: { minHeight: 150 },
   tagInputRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   tagInput: { backgroundColor: colors.surface, borderRadius: 14, color: colors.text, elevation: 1, flex: 1, fontFamily: colors.fontFamily, fontSize: 16, padding: spacing.md, shadowColor: colors.primary, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6 },

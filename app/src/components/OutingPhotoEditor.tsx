@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Button, FlatList, Image, Linking, TextInput, View } from "react-native";
+import { AppState, Button, FlatList, Image, Linking, Pressable, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 
 import { ThemedText as Text } from "./ThemedText";
@@ -242,19 +242,20 @@ export function OutingPhotoEditor({ outingId, actualOuting, repository, saving, 
             }} />
         </>
       )}
-      <Button title={loading ? "조회 중" : "사진 조회"} disabled={busy || restoreError} onPress={() => void load()} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+        <Button title={loading ? "조회 중" : "후보 새로고침"} disabled={busy || restoreError} onPress={() => void load()} />
+        <Button title="사진 추가" disabled={busy || restoreError} onPress={() => void pickPhotos()} />
+      </View>
       <Text accessibilityLiveRegion="polite">{message || `후보 ${assets.length}장`}</Text>
       {permissionRequired && (
         <Button title="사진 접근 설정 열기" onPress={() => {
           void Linking.openSettings().catch(() => setMessage("설정을 열지 못했습니다. 기기 설정에서 사진 접근을 확인해 주세요."));
         }} />
       )}
-      <Button title="사진 수동 추가" disabled={busy || restoreError} onPress={() => void pickPhotos()} />
-      <Button title={reviewExcluded ? "후보 보기" : `제외한 사진 보기 (${excluded.size})`}
-        onPress={() => setReviewExcluded(!reviewExcluded)} />
-      <Button title={`선택 확정 (${selected.length}장)`} disabled={busy || restoreError || !dirty}
-        onPress={() => void confirmSelection()} />
-      {confirmed && <Text accessibilityLiveRegion="polite">저장된 확정 사진 {confirmed.length}장{dirty ? " · 저장하지 않은 변경 있음" : ""}</Text>}
+      {(reviewExcluded || excluded.size > 0) && (
+        <Button title={reviewExcluded ? "후보 보기" : `제외한 사진 보기 (${excluded.size})`}
+          onPress={() => setReviewExcluded(!reviewExcluded)} />
+      )}
       <FlatList
         keyboardShouldPersistTaps="handled"
         data={assets.filter((photo) => excluded.has(photo.assetId) === reviewExcluded)}
@@ -274,23 +275,38 @@ export function OutingPhotoEditor({ outingId, actualOuting, repository, saving, 
           </View>
         ) : null}
         keyExtractor={(item) => item.assetId}
-        renderItem={({ item }) => (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 4, padding: 8, backgroundColor: colors.surface, borderRadius: 12 }}>
-            <Image source={{ uri: item.uri }} style={{ width: 56, height: 56, backgroundColor: "#eee" }} />
-            <View style={{ flex: 1 }}>
-              <Text>{item.filename}{"\n"}{new Date(item.createdTime).toLocaleString()}</Text>
-              {!reviewExcluded && (
-                <Button title={selected.some((photo) => outingPhotoKey(photo) === outingPhotoKey(item))
-                  ? "선택 해제" : "선택"} disabled={busy} onPress={() => toggleCandidate(item)} />
-              )}
-              <Button title={reviewExcluded ? "후보로 복원" : "후보에서 제외"} disabled={busy} onPress={() => toggleExclusion(item)} />
+        renderItem={({ item }) => {
+          const isSelected = selected.some((photo) => outingPhotoKey(photo) === outingPhotoKey(item));
+          return (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 4, padding: 8, backgroundColor: colors.surface, borderRadius: 12 }}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel={item.filename ?? "후보 사진"}
+                accessibilityState={{ checked: isSelected, disabled: busy || reviewExcluded }}
+                disabled={busy || reviewExcluded}
+                onPress={() => toggleCandidate(item)}
+                style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}
+              >
+                <Image source={{ uri: item.uri }} style={{ width: 56, height: 56, backgroundColor: colors.border }} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1}>{item.filename}</Text>
+                  <Text>{new Date(item.createdTime).toLocaleString()}</Text>
+                  {!reviewExcluded && <Text>{isSelected ? "✓ 선택됨" : "눌러서 선택"}</Text>}
+                </View>
+              </Pressable>
+              <Button title={reviewExcluded ? "복원" : "제외"} disabled={busy} onPress={() => toggleExclusion(item)} />
             </View>
-          </View>
-        )}
+          );
+        }}
         ListFooterComponent={!reviewExcluded && nextCursor ? (
           <Button title="다음 페이지" disabled={busy || restoreError} onPress={() => void load(nextCursor)} />
         ) : null}
       />
+      <View style={{ gap: 4, paddingTop: 8, borderTopWidth: 1, borderColor: colors.border }}>
+        <Button title={`선택 확정 (${selected.length}장)`} disabled={busy || restoreError || !dirty}
+          onPress={() => void confirmSelection()} />
+        {confirmed && <Text accessibilityLiveRegion="polite">저장된 확정 사진 {confirmed.length}장{dirty ? " · 저장하지 않은 변경 있음" : ""}</Text>}
+      </View>
     </View>
   );
 }
