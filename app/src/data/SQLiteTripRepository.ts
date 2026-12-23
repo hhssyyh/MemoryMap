@@ -48,6 +48,16 @@ export class SQLiteTripRepository {
     if (!result.changes) throw new Error("Trip is unavailable.");
   }
 
+  async deleteEmptyTrip(id: string) {
+    const database = await getDatabase();
+    const result = await database.runAsync(
+      `DELETE FROM trips WHERE id = ?
+       AND NOT EXISTS (SELECT 1 FROM outings WHERE trip_id = trips.id)`,
+      id,
+    );
+    return result.changes > 0;
+  }
+
   async listCompletedOutings() {
     const database = await getDatabase();
     return database.getAllAsync<TripOuting>(

@@ -160,6 +160,23 @@ export function TripDetailScreen({ route, navigation }: NativeStackScreenProps<R
     }
   }
 
+  function confirmDeleteTrip() {
+    Alert.alert("빈 여행 삭제", "이 여행과 등록된 숙소를 삭제할까요?", [
+      { text: "취소", style: "cancel" },
+      {
+        text: "삭제",
+        style: "destructive",
+        onPress: () => void save(async () => {
+          if (!(await repository.deleteEmptyTrip(tripId))) {
+            Alert.alert("여행을 삭제할 수 없습니다", "여행에 연결된 외출이 있는지 확인해 주세요.");
+            return;
+          }
+          if (navigation.isFocused()) navigation.goBack();
+        }),
+      },
+    ]);
+  }
+
   if (error) return <Button title="여행 다시 불러오기" onPress={() => setRevision((value) => value + 1)} />;
   if (trip === undefined) return <ActivityIndicator accessibilityLabel="여행 불러오는 중" />;
   if (trip === null) return <Text style={{ padding: 16 }}>여행을 찾을 수 없어요.</Text>;
@@ -196,6 +213,9 @@ export function TripDetailScreen({ route, navigation }: NativeStackScreenProps<R
           </View>
         }
         ListEmptyComponent={<Text>{adding ? "추가할 종료된 외출이 없어요." : "아직 묶인 외출이 없어요."}</Text>}
+        ListFooterComponent={!adding && displayedOutings.length === 0
+          ? <Button title="빈 여행 삭제" disabled={saving} onPress={confirmDeleteTrip} />
+          : null}
         renderItem={({ item }) => (
           <View style={{ padding: 12, gap: 8, borderRadius: 12, backgroundColor: colors.surface }}>
             <Text>{new Date(item.startedAt).toLocaleString()} – {new Date(item.endedAt).toLocaleString()}</Text>
